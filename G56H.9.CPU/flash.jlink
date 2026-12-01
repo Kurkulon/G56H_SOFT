@@ -1,0 +1,8 @@
+SWDSelect
+speed 4000
+h
+r
+h
+exec device = ATSAM4SA16B
+loadbin obj\G56H.9.CPU.bin,0x400000
+exit
