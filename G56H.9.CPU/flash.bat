@@ -1,2 +1,2 @@
-JLink\JLink.exe -Device ATSAME53N19 -If SWD -CommandFile flash_SAME53.jlink 
+JLink\JLink.exe -Device ATSAM4SA16B -If SWD -CommandFile flash.jlink 
 rem pause

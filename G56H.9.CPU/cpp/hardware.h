@@ -34,6 +34,8 @@ extern void InitHardware();
 extern void UpdateHardware();
 
 extern i16 Get_Loc();
+extern void Set_GKEN(bool v);
+extern u16 Get_GK();
 
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

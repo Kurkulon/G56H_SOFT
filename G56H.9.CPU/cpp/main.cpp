@@ -34,7 +34,7 @@
 //#define __TEST__
 #endif
 
-enum { VERSION = 0x200 };
+enum { VERSION = 0x100 };
 
 //#pragma O0
 //#pragma Otime
@@ -98,7 +98,7 @@ static ManMsg manRcvData;
 static u16 manTrmData[50];
 static u16 manTrmBaud = 0;
 
-static u16 manReqWord = 0x0100;
+static u16 manReqWord = 0x1200;
 static u16 manReqMask = 0xFF00;
 
 static u16 verDevice = VERSION;
@@ -191,9 +191,7 @@ static u16 RequestMan_10(u16 *data, u16 len, ManMsg **msg)
 	__packed u16 *start = out;
 
 	*(out++)	= data[0];			//	1. ответное слово
-	*(out++)	= 0;				//	2. Ќаполнение сти (0-100%)
-	*(out++)	= 0;				//	3. ¬кл/выкл сти
-	*(out++)	= mv.gkEnable;		//	4. ¬кл/выкл гк
+	*(out++)	= mv.gkEnable;		//	2. ¬кл/выкл гк
 
 	return out - start;
 }
@@ -211,24 +209,12 @@ static u16 RequestMan_20(u16 *data, u16 len, ManMsg **msg)
 
 	*(out.w++)	= data[0];						//	1. ответное слово
 	*(out.d++)	= GetMilliseconds();			//	2,3. ¬рем€ (мс uint32_t)
-	*(out.w++)	= 0;							//	4.	јцп [0] (uint16_t)
-	*(out.w++)	= 0;							//	5.	јцп [1] (uint16_t)
-	*(out.w++)	= 0;							//	6.	јцп [2] (uint16_t)
-	*(out.w++)	= 0;							//	7.	јцп [3] (uint16_t)
-	*(out.w++)	= 0;							//	8.	јцп [4] (uint16_t)
-	*(out.w++)	= 0;							//	9.	јцп [5] (uint16_t)
-	*(out.w++)	= 0;							//	10.	јцп [6] (uint16_t)
-	*(out.w++)	= 0;							//	11.	јцп [7] (uint16_t)
-	*(out.d++)	= (t-gkPrevTime)/US2CLK(1);		//	12,13. ѕериод накоплени€ гк(микросекунд) (uint32_t)
-	*(out.w++)	= 0;							//	14. √к (имп/пер)(uint16_t)
-	*(out.w++)	= locMax;						//	15. Ћм макс (int16_t)
-	*(out.w++)	= locMin;						//	16. Ћм мин (int16_t)
-	*(out.w++)	= loc;							//	17. Ћм  (int16_t)
-	*(out.w++)	= 0;							//	18. ¬лагомер (uint16_t ед. ацп)
-	*(out.w++)	= 0;							//	19. ACC X (int16_t ед. ацп)
-	*(out.w++)	= 0;							//	20. ACC Y (int16_t ед. ацп)
-	*(out.w++)	= 0;							//	21. ACC Z (int16_t ед. ацп)
-	*(out.w++)	= temp;							//	22. “емпература в приборе (гр.ц *10 int16_t)
+	*(out.d++)	= (t-gkPrevTime)/US2CLK(1);		//	4,5. ѕериод накоплени€ гк(микросекунд) (uint32_t)
+	*(out.w++)	= Get_GK();						//	6. √к (имп/пер)(uint16_t)
+	*(out.w++)	= locMax;						//	7. Ћм макс (int16_t)
+	*(out.w++)	= locMin;						//	8. Ћм мин (int16_t)
+	*(out.w++)	= loc;							//	9. Ћм  (int16_t)
+	*(out.w++)	= temp;							//	10. “емпература в приборе (гр.ц *10 int16_t)
 
 	locMin = 0x7FFF;
 	locMax = 0x8000;
@@ -272,9 +258,7 @@ static u16 RequestMan_90(u16 *data, u16 len, ManMsg **msg)
 
 	switch(data[1])
 	{
-		case 0x01:							break;	//	0x1 - «адать Ќаполнение шима sti (0-100%),
-		case 0x02:							break;	//	0x2 - ¬кл/выкл сти(0 - выкл, 1 - вкл), 
-		case 0x03:	mv.gkEnable = data[2];	break;	//	0x3 - ¬кл/выкл гк (0 - выкл, 1 - вкл)
+		case 0x01:	mv.gkEnable = data[2];	break;	//	0x1 - ¬кл/выкл гк (0 - выкл, 1 - вкл)
 
 		default:
 
@@ -487,26 +471,34 @@ static void UpdateSPI()
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-static void Update_Loc()
+static void Update_Loc_GK()
 {
-	loc = locFlt/64;
+	i16 v = locFlt/64;
 
-	locFlt += Get_Loc() - loc;
+	locFlt += Get_Loc() - v;
 
-	i16 t = locAvg/4096;
+	i16 t = locAvg/1024;
 
-	locAvg += loc - t;
+	locAvg += v - t;
 
-	loc -= t;
+	v -= t;
 
-	if (loc < locMin)
+	if (v < locMin)
 	{
-		locMin = loc;
+		locMin = v;
 	}
-	else if (loc > locMax)
+	else if (v > locMax)
 	{
-		locMax = loc;
+		locMax = v;
 	};
+
+	i32 x = loc + v;
+
+	loc = LIM(x, -32768, 32767);
+
+	loc -= loc/64;
+
+	Set_GKEN(mv.gkEnable); 
 }
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -682,7 +674,7 @@ static void InitTaskList()
 		Task(UpdateMan,				US2CTM(100)	),
 		Task(UpdateI2C,				US2CTM(10)	),
 		Task(SaveVars,				MS2CTM(1)	),
-		Task(Update_Loc,			MS2CTM(1)	)
+		Task(Update_Loc_GK,			MS2CTM(1)	)
 	};
 
 	for (u16 i = 0; i < ArraySize(tsk); i++) taskList.Add(tsk+i);

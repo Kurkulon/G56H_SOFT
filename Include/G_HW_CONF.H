@@ -160,11 +160,15 @@
 	#define PIN_GK				28
 	#define GK					(1UL<<PIN_GK) 
 
+	#define PIO_GKEN			HW::PIOA
+	#define PIN_GKEN			16
+	#define GKEN				(1UL<<PIN_GKEN) 
+
 	// ++++++++++++++	PIO INIT	++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-	#define PIOA_INIT_DIR		(PA0|PA1|PA2|PA07|PA08|PA15|PA17|PA19|PA21|PA22|CS_A|PA24|PA25|PA26|PA28|PA29|PA30)
+	#define PIOA_INIT_DIR		(PA0|PA1|PA2|PA07|PA08|PA15|PA16|PA17|PA19|PA21|PA22|CS_A|PA24|PA25|PA26|PA28|PA29|PA30)
 	#define PIOA_INIT_SET		(CS_A)
-	#define PIOA_INIT_CLR		(PA0|PA1|PA2|PA07|PA08|PA15|PA17|PA19|PA21|PA22|PA24|PA25|PA26|PA28|PA29|PA30)
+	#define PIOA_INIT_CLR		(PA0|PA1|PA2|PA07|PA08|PA15|PA16|PA17|PA19|PA21|PA22|PA24|PA25|PA26|PA28|PA29|PA30)
 	#define PIOA_TEST_MASK		(0)
 
 	#define PIOB_INIT_DIR		(PB0|PB1|PB8|PB10|PB11|PB13|PB14)

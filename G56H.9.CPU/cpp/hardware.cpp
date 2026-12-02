@@ -186,7 +186,70 @@ i16 Get_Loc()
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+void Set_GKEN(bool v)
+{
+	PIO_GKEN->PER = GKEN;
+	PIO_GKEN->OER = GKEN;
+	PIO_GKEN->WBIT(GKEN, v); 
+}
 
+//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+static volatile u16 gkovf = 0;
+static u32 prevgk = 0;
+static u16 gkIntCount = 0;
+
+static __irq void GK_Handler()
+{
+	Read32(HW::TC0->C0.SR);
+
+	gkovf++;
+}
+
+//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+u16 Get_GK()
+{
+	u16 t1 = gkovf;
+
+	u32 v = (HW::TC0->C0.CV) | (t1<<16);
+
+	u16 t2 = gkovf;
+
+	if (t1 != t2)
+	{
+		v = (HW::TC0->C0.CV) | (t2<<16);
+		gkIntCount++;
+	};
+
+	u32 res = v - prevgk;
+
+	prevgk = v;
+
+	return MIN(res, 0xFFFF);
+}
+
+//++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+static void Init_GK()
+{
+	using namespace HW;
+
+	PMC->PCER0 = PID::TC0_M;
+
+	PIO_GK->PDR = GK;
+	PIO_GK->ABCDSR1 |= GK;
+	PIO_GK->ABCDSR2 &= ~GK;
+
+	VectorTableExt[TC0_IRQ] = GK_Handler;
+	CM4::NVIC->CLR_PR(TC0_IRQ);
+	CM4::NVIC->SET_ER(TC0_IRQ);	
+
+	HW::TC0->C0.IER = TC_COVFS;
+	HW::TC0->C0.CCR = TC_CLKEN;
+	HW::TC0->C0.CMR = TC_WAVE|TC_TCCLKS_SLCK;
+	HW::TC0->C0.CCR = TC_SWTRG;
+
+}
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -199,6 +262,8 @@ void InitHardware()
 	SPI_Init();
 
 	Init_ADC();
+
+	Init_GK();
 
 	WDT_Init();
 
