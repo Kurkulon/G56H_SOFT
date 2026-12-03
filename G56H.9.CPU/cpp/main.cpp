@@ -498,6 +498,17 @@ static void Update_Loc_GK()
 
 	loc -= loc/64;
 
+	if (loc < locMin)
+	{
+		locMin = loc;
+	}
+	else if (loc > locMax)
+	{
+		locMax = loc;
+	};
+
+	//loc = Get_Loc();
+
 	Set_GKEN(mv.gkEnable); 
 }
 
