@@ -216,8 +216,8 @@ static u16 RequestMan_20(u16 *data, u16 len, ManMsg **msg)
 	*(out.w++)	= loc;							//	9. Лм  (int16_t)
 	*(out.w++)	= temp;							//	10. Температура в приборе (гр.ц *10 int16_t)
 
-	locMin = 0x7FFF;
-	locMax = 0x8000;
+	//locMin = 0x7FFF;
+	//locMax = 0x8000;
 
 	gkPrevTime = t;
 
@@ -470,10 +470,12 @@ static void UpdateSPI()
 }
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+static i32 locAvg2 = 0;
+static i32 locFlt2 = 0;
 
 static void Update_Loc_GK()
 {
-	i16 v = locFlt/64;
+	i16 v = locFlt/256;
 
 	locFlt += Get_Loc() - v;
 
@@ -483,29 +485,49 @@ static void Update_Loc_GK()
 
 	v -= t;
 
-	if (v < locMin)
-	{
-		locMin = v;
-	}
-	else if (v > locMax)
-	{
-		locMax = v;
-	};
+	locMin = v;
+
+	//if (v < locMin)
+	//{
+	//	locMin = v;
+	//}
+	//else if (v > locMax)
+	//{
+	//	locMax = v;
+	//};
 
 	i32 x = loc + v;
 
 	loc = LIM(x, -32768, 32767);
 
-	loc -= loc/64;
+	loc -= loc/1024 - (((loc>>14)&2)-1);
 
-	if (loc < locMin)
-	{
-		locMin = loc;
-	}
-	else if (loc > locMax)
-	{
-		locMax = loc;
-	};
+
+	v = locFlt2/1;
+
+	locFlt2 += Get_Loc() - v;
+
+	t = locAvg2/1024;
+
+	locAvg2 += v - t;
+
+	v -= t;
+
+	x = locMax + v;
+
+	locMax = LIM(x, -32768, 32767);
+
+	locMax -= locMax/1024 - (((locMax>>14)&2)-1);
+
+
+	//if (loc < locMin)
+	//{
+	//	locMin = loc;
+	//}
+	//else if (loc > locMax)
+	//{
+	//	locMax = loc;
+	//};
 
 	//loc = Get_Loc();
 
