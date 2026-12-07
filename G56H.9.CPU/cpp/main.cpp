@@ -116,6 +116,10 @@ static i16 locMax = 0;
 static i32 locFlt = 0;
 static i32 locAvg = 0;
 
+static i16 locInt = 0;
+static i16 locIntMin = 0;
+static i16 locIntMax = 0;
+
 static u32 gkPrevTime = 0;
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -215,9 +219,15 @@ static u16 RequestMan_20(u16 *data, u16 len, ManMsg **msg)
 	*(out.w++)	= locMin;						//	8. Лм мин (int16_t)
 	*(out.w++)	= loc;							//	9. Лм  (int16_t)
 	*(out.w++)	= temp;							//	10. Температура в приборе (гр.ц *10 int16_t)
+	*(out.w++)	= locIntMax;					//	7. Лм макс (int16_t)
+	*(out.w++)	= locIntMin;					//	8. Лм мин (int16_t)
+	*(out.w++)	= locInt;						//	9. Лм  (int16_t)
 
-	//locMin = 0x7FFF;
-	//locMax = 0x8000;
+	locMin = 0x7FFF;
+	locMax = 0x8000;
+
+	locIntMin = 0x7FFF;
+	locIntMax = 0x8000;
 
 	gkPrevTime = t;
 
@@ -470,64 +480,46 @@ static void UpdateSPI()
 }
 
 //++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-static i32 locAvg2 = 0;
-static i32 locFlt2 = 0;
 
 static void Update_Loc_GK()
 {
-	i16 v = locFlt/256;
+	i16 v = locFlt/8;
 
 	locFlt += Get_Loc() - v;
 
 	i16 t = locAvg/1024;
 
-	locAvg += v - t;
-
 	v -= t;
 
-	locMin = v;
+	locAvg += v;
 
-	//if (v < locMin)
-	//{
-	//	locMin = v;
-	//}
-	//else if (v > locMax)
-	//{
-	//	locMax = v;
-	//};
+	loc = v;
 
-	i32 x = loc + v;
+	if (v < locMin)
+	{
+		locMin = v;
+	};
 
-	loc = LIM(x, -32768, 32767);
+	if (v > locMax)
+	{
+		locMax = v;
+	};
 
-	loc -= loc/1024 - (((loc>>14)&2)-1);
+	i32 x = locInt + v;
 
+	locInt = LIM(x, -32768, 32767);
 
-	v = locFlt2/1;
+	locInt -= locInt/1024 - (((locInt>>14)&2)-1);
 
-	locFlt2 += Get_Loc() - v;
+	if (locInt < locIntMin)
+	{
+		locIntMin = locInt;
+	};
 
-	t = locAvg2/1024;
-
-	locAvg2 += v - t;
-
-	v -= t;
-
-	x = locMax + v;
-
-	locMax = LIM(x, -32768, 32767);
-
-	locMax -= locMax/1024 - (((locMax>>14)&2)-1);
-
-
-	//if (loc < locMin)
-	//{
-	//	locMin = loc;
-	//}
-	//else if (loc > locMax)
-	//{
-	//	locMax = loc;
-	//};
+	if (locInt > locIntMax)
+	{
+		locIntMax = locInt;
+	};
 
 	//loc = Get_Loc();
 
